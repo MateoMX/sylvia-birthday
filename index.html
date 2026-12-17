@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090910">
+<title>Sylvia’s Birthday Countdown</title>
+<style>
+  body { margin:0; min-height:100vh; min-height:100svh; display:grid; place-items:center;
+    background:radial-gradient(ellipse at 50% 45%, #221827, #090910 72%); color:#ebe2ed; }
+  main { width:min(94vw, 150svh, 1024px); text-align:center; }
+  canvas { display:block; width:100%; border-radius:1%; box-shadow:0 0 0 2px #38323e,0 12px 46px #0009; }
+  p { margin:clamp(16px,3vw,28px) 0 0; font:clamp(12px,2.8vw,17px) ui-monospace,monospace; }
+</style>
+</head>
+<body>
+<main>
+  <canvas width="1024" height="512" role="timer" aria-label="Sylvia’s birthday countdown"></canvas>
+  <p>December 15, <span id="year"></span> · Midnight in Cancún</p>
+  <noscript>Enable JavaScript to see the countdown.</noscript>
+</main>
+<script>
+const panel = document.querySelector('canvas');
+const ctx = panel.getContext('2d');
+const pink = '#ff699e', gold = '#ffce54', aqua = '#48ebdf', white = '#fff6de';
+// Each row of a glyph occupies five bits, most significant pixel first.
+const font = {
+  "0": [0x0e, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0e],
+  "1": [0x04, 0x0c, 0x04, 0x04, 0x04, 0x04, 0x0e],
+  "2": [0x0e, 0x11, 0x01, 0x02, 0x04, 0x08, 0x1f],
+  "3": [0x1e, 0x01, 0x01, 0x0e, 0x01, 0x01, 0x1e],
+  "4": [0x02, 0x06, 0x0a, 0x12, 0x1f, 0x02, 0x02],
+  "5": [0x1f, 0x10, 0x10, 0x1e, 0x01, 0x01, 0x1e],
+  "6": [0x0e, 0x10, 0x10, 0x1e, 0x11, 0x11, 0x0e],
+  "7": [0x1f, 0x01, 0x02, 0x04, 0x08, 0x08, 0x08],
+  "8": [0x0e, 0x11, 0x11, 0x0e, 0x11, 0x11, 0x0e],
+  "9": [0x0e, 0x11, 0x11, 0x0f, 0x01, 0x01, 0x0e],
+  "A": [0x0e, 0x11, 0x11, 0x1f, 0x11, 0x11, 0x11],
+  "B": [0x1e, 0x11, 0x11, 0x1e, 0x11, 0x11, 0x1e],
+  "C": [0x0f, 0x10, 0x10, 0x10, 0x10, 0x10, 0x0f],
+  "D": [0x1e, 0x11, 0x11, 0x11, 0x11, 0x11, 0x1e],
+  "E": [0x1f, 0x10, 0x10, 0x1e, 0x10, 0x10, 0x1f],
+  "H": [0x11, 0x11, 0x11, 0x1f, 0x11, 0x11, 0x11],
+  "I": [0x1f, 0x04, 0x04, 0x04, 0x04, 0x04, 0x1f],
+  "L": [0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x1f],
+  "M": [0x11, 0x1b, 0x15, 0x15, 0x11, 0x11, 0x11],
+  "N": [0x11, 0x19, 0x15, 0x15, 0x13, 0x11, 0x11],
+  "O": [0x0e, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0e],
+  "R": [0x1e, 0x11, 0x11, 0x1e, 0x14, 0x12, 0x11],
+  "S": [0x0f, 0x10, 0x10, 0x0e, 0x01, 0x01, 0x1e],
+  "T": [0x1f, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04],
+  "U": [0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0e],
+  "V": [0x11, 0x11, 0x11, 0x11, 0x11, 0x0a, 0x04],
+  "Y": [0x11, 0x11, 0x0a, 0x04, 0x04, 0x04, 0x04],
+  "'": [0x04, 0x04, 0x08, 0x00, 0x00, 0x00, 0x00]
+};
+
+function box(x, y, width, height, color) {
+  ctx.fillStyle = color;
+  for (let i = x; i < x + width; i++)
+    for (let j = y; j < y + height; j++)
+      ctx.fillRect(i * 8 + 1, j * 8 + 1, 6, 6);
+}
+
+function label(text, center, y, scale, color) {
+  let x = center - Math.floor((6 * text.length - 1) * scale / 2);
+  for (const ch of text) {
+    font[ch].forEach((row, r) => {
+      for (let c = 0; c < 5; c++)
+        if (row & (16 >> c)) box(x + c * scale, y + r * scale, scale, scale, color);
+    });
+    x += 6 * scale;
+  }
+}
+
+function drawHeader() {
+  ctx.fillStyle = '#06060b';
+  ctx.fillRect(0, 0, 1024, 512);
+  label("SYLVIA'S", 75, 3, 2, pink);
+  label('BIRTHDAY', 75, 20, 1, white);
+  for (const x of [7, 13, 19]) {
+    box(x, 4, 1, 3, gold);
+    box(x - 1, 6, 3, 2, gold);
+    box(x, 9, 1, 5, aqua);
+  }
+  box(3, 15, 21, 11, pink);
+  box(3, 21, 21, 2, gold);
+  box(3, 14, 21, 3, white);
+  for (let x = 4; x < 24; x += 4) box(x, 17, 2, x % 8 ? 2 : 1, white);
+  box(1, 26, 25, 1, aqua);
+  for (const [x,y,color] of [[30,22,gold],[39,23,aqua],[108,22,gold],[119,23,aqua]]) {
+    box(x - 2, y, 5, 1, color);
+    box(x, y - 2, 1, 5, color);
+  }
+  box(2, 30, 124, 1, '#513452');
+}
+
+function countdown(now) {
+  // Cancún observes UTC−05:00 year-round, independent of the visitor's time zone.
+  let year = new Date(now).getUTCFullYear();
+  if (now >= Date.UTC(year, 11, 15, 5)) year++;
+  const t = Math.ceil((Date.UTC(year, 11, 15, 5) - now) / 1000);
+  return [year, Math.floor(t / 86400), Math.floor(t / 3600) % 24, Math.floor(t / 60) % 60, t % 60];
+}
+
+let timer;
+function update() {
+  clearTimeout(timer);
+  const [year, days, hours, minutes, seconds] = countdown(Date.now());
+  document.getElementById('year').textContent = year;
+  panel.setAttribute('aria-label', days + ' days, ' + hours + ' hours, ' + minutes +
+    ' minutes and ' + seconds + ' seconds until Sylvia’s birthday');
+  ctx.fillStyle = '#06060b';
+  ctx.fillRect(0, 32 * 8, 1024, 256);
+  for (const [value,unit,x,color] of [[days,'DAYS',19,gold],[hours,'HRS',52,white],
+                                      [minutes,'MIN',82,white],[seconds,'SEC',112,aqua]]) {
+    label(String(value).padStart(2,'0'), x, 35, 2, color);
+    label(unit, x, 53, 1, color);
+  }
+  for (const x of [37,67,97])
+    for (const y of [39,44]) box(x, y, 1, 2, '#957690');
+  timer = setTimeout(update, 1000 - Date.now() % 1000);
+}
+drawHeader();
+update();
+document.addEventListener('visibilitychange', update);
+</script>
+</body>
+</html>
